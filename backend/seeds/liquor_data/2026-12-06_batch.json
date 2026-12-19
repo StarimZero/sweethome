@@ -1,0 +1,50 @@
+[
+  {
+    "name": "테너시티 올드 바인 쉬라즈 2024 (Tenacity Old Vine Shiraz)",
+    "category": "와인",
+    "wine_type": "호주",
+    "purchase_place": "이마트트레이더스",
+    "price": 17980,
+    "visit_date": "2026-12-05",
+    "pairing_foods": ["닭발", "치킨", "소세지", "라면"],
+    "image_urls": [
+      "https://i.ibb.co/SwVngVjy/20261205-F.jpg",
+      "https://i.ibb.co/H65HdPn/20261205-B.jpg"
+    ],
+    "rating_husband": 0,
+    "rating_wife": 0,
+    "comment_husband": "",
+    "comment_wife": "",
+    "ai_note": {
+      "description": "호주 남호주 테너시티 빈트너스(Tenacity Vintners)의 레드. 맥라렌 베일과 바로사 밸리의 올드 바인 쉬라즈를 블렌드. 2024 빈티지, 14%, 750ml. 수입 신세계엘앤비.",
+      "taste": "진한 검은 과일, 부드럽고 둥근 탄닌, 따뜻한 알코올감",
+      "aroma": "블랙베리, 자두, 후추·감초 같은 스파이스",
+      "variety": "쉬라즈",
+      "pairing": "바비큐, 양념 고기, 매콤한 요리"
+    }
+  },
+  {
+    "name": "샤또 라빌 보르도 슈페리외르 2019 (Château Laville Bordeaux Supérieur)",
+    "category": "와인",
+    "wine_type": "프랑스",
+    "purchase_place": "GS25",
+    "price": 14900,
+    "visit_date": "2026-11-25",
+    "pairing_foods": ["순대"],
+    "image_urls": [
+      "https://i.ibb.co/yFwwLzgz/20261125-F.jpg",
+      "https://i.ibb.co/DD184F8T/20261125-B.jpg"
+    ],
+    "rating_husband": 0,
+    "rating_wife": 0,
+    "comment_husband": "",
+    "comment_wife": "",
+    "ai_note": {
+      "description": "프랑스 보르도 생쉴피스에카메락의 샤또 라빌(알랭·에르베 파예). AOC 보르도 슈페리외르, 샤또 병입. 2019 빈티지, 14%, 750ml. 수입 신세계엘앤비.",
+      "taste": "부드러운 탄닌, 잘 익은 붉은·검은 과일, 메를로 특유의 둥근 질감",
+      "aroma": "자두, 체리, 은은한 오크",
+      "variety": "메를로 90%, 카베르네 소비뇽 10%",
+      "pairing": "고기 요리, 순대·수육 같은 돼지고기, 치즈"
+    }
+  }
+]
