@@ -66,7 +66,7 @@ function CulturePage() {
   const handleKeyDown = (e) => { if (e.key === 'Enter') handleSearch() }
 
   const categoryIcon = (cat) => {
-    const icons = { MOVIE: '🎬', THEATER: '🎭', MUSICAL: '🎵', EXHIBITION: '🖼️' }
+    const icons = { MOVIE: '🎬', THEATER: '🎭', MUSICAL: '🎵', EXHIBITION: '🖼️', BOOK: '📚' }
     return icons[cat] || '🎨'
   }
 
@@ -97,11 +97,11 @@ function CulturePage() {
               </select>
             </div>
             <div className="filter-item">
-              <span className="filter-label">장소</span>
-              <input name="location" value={filters.location} onChange={handleChange} className="filter-input" placeholder="장소 검색" />
+              <span className="filter-label">{filters.category === 'BOOK' ? '저자' : '장소'}</span>
+              <input name="location" value={filters.location} onChange={handleChange} className="filter-input" placeholder={filters.category === 'BOOK' ? '저자 검색' : '장소 검색'} />
             </div>
             <div className="filter-item">
-              <span className="filter-label">관람일</span>
+              <span className="filter-label">{filters.category === 'BOOK' ? '다 읽은 날' : '관람일'}</span>
               <div className="range-group">
                 <input type="date" name="start_date" value={filters.start_date} onChange={handleChange} className="range-input" />
                 <span>~</span>
@@ -159,7 +159,7 @@ function CulturePage() {
                 </div>
 
                 {item.location && (
-                  <div className="card-location">📍 {item.location}</div>
+                  <div className="card-location">{item.category === 'BOOK' ? '✍️' : '📍'} {item.location}</div>
                 )}
               </div>
             </div>

@@ -69,6 +69,8 @@ function CultureInsertPage() {
     }
   }
 
+  const isBook = formData.category === 'BOOK'
+
   return (
     <div className="content-box culture-insert-page">
       <div className="form-header">
@@ -98,11 +100,11 @@ function CultureInsertPage() {
 
       <div className="grid-2">
         <div className="form-group">
-          <label>장소</label>
-          <input name="location" value={formData.location} onChange={handleChange} placeholder="극장, 갤러리 등" />
+          <label>{isBook ? '저자' : '장소'}</label>
+          <input name="location" value={formData.location} onChange={handleChange} placeholder={isBook ? '예: 한강' : '극장, 갤러리 등'} />
         </div>
         <div className="form-group">
-          <label>관람일</label>
+          <label>{isBook ? '다 읽은 날' : '관람일'}</label>
           <input type="date" name="visit_date" value={formData.visit_date} onChange={handleChange} />
         </div>
       </div>

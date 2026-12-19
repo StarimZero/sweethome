@@ -122,9 +122,10 @@ function CultureDetailPage() {
   }
 
   const categoryName = categories.find(c => c.code_id === culture.category)?.code_name || culture.category
+  const isBook = (isEditing ? editData.category : culture.category) === 'BOOK'
 
   const categoryIcon = (cat) => {
-    const icons = { MOVIE: '🎬', THEATER: '🎭', MUSICAL: '🎵', EXHIBITION: '🖼️' }
+    const icons = { MOVIE: '🎬', THEATER: '🎭', MUSICAL: '🎵', EXHIBITION: '🖼️', BOOK: '📚' }
     return icons[cat] || '🎨'
   }
 
@@ -199,7 +200,7 @@ function CultureDetailPage() {
               )}
             </div>
             <div className="info-row">
-              <span className="label">관람일</span>
+              <span className="label">{isBook ? '다 읽은 날' : '관람일'}</span>
               {isEditing ? (
                 <div className="value"><input type="date" name="visit_date" value={editData.visit_date} onChange={handleChange} /></div>
               ) : (
@@ -209,7 +210,7 @@ function CultureDetailPage() {
           </div>
 
           <div className="info-row">
-            <span className="label">장소</span>
+            <span className="label">{isBook ? '저자' : '장소'}</span>
             {isEditing ? (
               <div className="value"><input name="location" value={editData.location} onChange={handleChange} /></div>
             ) : (
