@@ -18,6 +18,9 @@ ALLOWED_COLLECTIONS = {
     "travels": {"label_fields": ("title",), "path": "/travel/{id}", "menu": "여행"},
     "bucketlist": {"label_fields": ("title",), "path": "/bucket/{id}", "menu": "버킷리스트"},
     "buzzwords": {"label_fields": ("phrase",), "path": "/buzzword/{id}", "menu": "유행어"},
+    "calendar_events": {"label_fields": ("title",), "path": "/calendar/{id}", "menu": "캘린더"},
+    "diaries": {"label_fields": ("title",), "path": "/diary/{id}", "menu": "소곤소곤"},
+    # family_members(가계도)는 가족 이름·생일이 Gemini 로 넘어가서 아직 연결 안 함 (2026-12-19 사용자 결정)
     # buzzword_audios(녹음 파일 자체)는 일부러 안 넣음: 바이너리라 조회 결과로 보낼 이유가 없음
 }
 

@@ -15,12 +15,14 @@ const EXAMPLES = {
   '/travel': ['지금까지 다녀온 여행 알려줘', '시즈오카 여행 둘째 날 어디 갔어?', '다음 여행은 언제야?'],
   '/bucket': ['버킷리스트에 뭐 있어?', '이룬 버킷리스트 있어?', '아직 시작 안 한 거 뭐야?'],
   '/buzzword': ['작년에 유행한 말 뭐였지?', '요즘 쓰는 유행어 뭐 있어?', '호랭이가 시작한 유행어는?'],
+  '/calendar': ['결혼기념일까지 며칠 남았어?', '이번 달 일정 뭐 있어?', '다음 생일은 누구야?'],
+  '/diary': ['작년 이맘때 무슨 일 있었지?', '기분 좋았던 날 언제야?', '보구치님이 최근에 쓴 일기는?'],
 }
 const DEFAULT_EXAMPLES = ['올해 쿠팡에서 제일 많이 산 거 뭐야?', '둘 다 4점 넘게 준 맛집 어디야?', '우리가 제일 좋아한 와인은?']
 
 const MENU_LABEL = {
   '/buypedia': 'Buypedia', '/review': '맛집 리뷰', '/liquor': '주류', '/culture': '문화생활',
-  '/knitting': '뜨개록', '/cooking': '요리', '/travel': '여행', '/bucket': '버킷리스트', '/buzzword': '유행어',
+  '/knitting': '뜨개록', '/cooking': '요리', '/travel': '여행', '/bucket': '버킷리스트', '/buzzword': '유행어', '/calendar': '캘린더', '/diary': '소곤소곤',
 }
 
 const firstSegment = (path) => `/${(path || '').split('/')[1] || ''}`
@@ -140,7 +142,7 @@ function AskWidget() {
               <div className="ask-body" ref={bodyRef}>
                 {messages.length === 0 && (
                   <div className="ask-intro">
-                    <p>Buypedia, 맛집 리뷰, 주류, 문화생활, 뜨개록, 요리, 여행, 버킷리스트, 유행어 기록에서 찾아 드려요.{MENU_LABEL[menu] && ` 지금은 ${MENU_LABEL[menu]} 화면이라 이쪽부터 볼게요.`}</p>
+                    <p>Buypedia, 맛집 리뷰, 주류, 문화생활, 뜨개록, 요리, 여행, 버킷리스트, 유행어, 캘린더, 소곤소곤 기록에서 찾아 드려요.{MENU_LABEL[menu] && ` 지금은 ${MENU_LABEL[menu]} 화면이라 이쪽부터 볼게요.`}</p>
                     <div className="examples">
                       {examples.map(q => <button key={q} onClick={() => send(q)}>{q}</button>)}
                     </div>

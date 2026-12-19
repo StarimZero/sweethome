@@ -26,10 +26,11 @@ from models.system.common_code import CommonCode
 from models.user import User
 from routers import ask_tools
 from routers.buypedia import _group_by_product, apply_price_scores, rank_sort_key, summarize_product
+from routers.calendar import get_events as calendar_month_events
 
 router = APIRouter(prefix="/api/ask", tags=["Ask"])
 
-PROMPT_VERSION = "ask-v4"  # v4: 우리집 유행어 연결 / v3: 문화생활·뜨개록·요리·여행·버킷리스트 연결 / v2: 이름 호명 강화, 순위 공동 표시, find 에 _id 항상 포함
+PROMPT_VERSION = "ask-v5"  # v5: 캘린더(실제 날짜 계산 도구)·소곤소곤 연결, 작성자 id → 이름 / v4: 우리집 유행어 연결 / v3: 문화생활·뜨개록·요리·여행·버킷리스트 연결 / v2: 이름 호명 강화, 순위 공동 표시, find 에 _id 항상 포함
 MODEL = os.getenv("ASK_MODEL", "gemini-3.5-flash-lite")
 GENERATION_CONFIG = {"temperature": 0.1, "maxOutputTokens": 1024}
 MAX_STEPS = 5           # 모델 호출 최대 횟수 (도구 호출 반복 포함)
@@ -87,6 +88,9 @@ async def build_system_prompt(call_name: str, page: str, today: str) -> str:
         _code_table("BUYPEDIA_CAT"), _code_table("BUYPEDIA_BUY"), _code_table("CULTURE"),
         _code_table("KNITTING_CATEGORY"), _code_table("KNITTING_STATUS"), _code_table("KNITTING_PURPOSE"),
         _code_table("KNITTING_WEAR_FREQ"), _code_table("KNITTING_TECHNIQUE"), _code_table("BKT_CAT"))
+    # created_by(작성자) 값 → 이름. 일기·댓글처럼 husband_/wife_ 칸이 없는 메뉴에서 누가 썼는지 알려 주려고
+    users = await User.find({"username": {"$in": list(CALL_NAMES)}}).to_list()
+    writers = ", ".join(f"{u.id} = {CALL_NAMES[u.username]}님" for u in users) or "(없음)"
     return f"""너는 부부가 함께 쓰는 생활 기록 사이트 '호랭이연고'의 조회 도우미야.
 지금 질문한 사람은 {call_name}님이야. 답할 때 "{call_name}님"이라고 불러.
 이 집의 남편은 {HUSBAND_NAME}님, 아내는 {WIFE_NAME}님이야.
@@ -99,7 +103,7 @@ async def build_system_prompt(call_name: str, page: str, today: str) -> str:
 2. 답에 쓰는 숫자는 조회 결과에 있는 값만 써. 계산이 필요하면 집계(aggregate)로 서버에서 계산해.
 3. 도구를 부를 때 reason(왜 이렇게 조회하는지), assumptions(애매한 말을 어떻게 정했는지), interpretation(대상·기간·셀 것·정렬)을 꼭 채워.
    예: '많이 산' → 주문 횟수로 셈, '요즘' → 최근 3개월.
-4. 연결된 메뉴는 Buypedia(구매 기록), 맛집 리뷰, 주류, 문화생활, 뜨개록, 요리, 여행, 버킷리스트, 유행어야. 다른 메뉴(일기, 캘린더, 가계도 등)나 없는 데이터를 물으면 unsupported_request 를 부르고, 아직 볼 수 없다고 답해.
+4. 연결된 메뉴는 Buypedia(구매 기록), 맛집 리뷰, 주류, 문화생활, 뜨개록, 요리, 여행, 버킷리스트, 유행어, 캘린더, 소곤소곤(일기)이야. 다른 메뉴(가계도 등)나 없는 데이터를 물으면 unsupported_request 를 부르고, 아직 볼 수 없다고 답해.
 5. 결과가 없으면 없다고 솔직히 말해.
 6. 답은 자연스러운 한국어 존댓말(~해요)로 2~5문장. 목록이 필요하면 상위 몇 개만. 줄표(—)나 번역투는 쓰지 마.
 7. Buypedia 에서 '1위', '제일 괜찮은', '뭘 사야' 같은 순위 질문은 buypedia_ranking 을 써. 이 사이트의 종합 점수 공식이 들어 있어.
@@ -156,6 +160,19 @@ liquor_reviews·culture_reviews·buypedia_records 는 comment_wife 야. 반드�
    - status: ACTIVE(요즘 씀)/SOMETIMES(가끔 씀)/RETIRED(이제 안 씀) / retired_at: 안 쓰게 된 때 'YYYY-MM'
    - comment_husband, comment_wife: 한마디 / audios: 녹음 목록 [{{label, duration_sec}}] (소리는 상세 화면에서 들으라고 안내해)
    - '그때 유행어 뭐였지?' 같은 질문은 started_at 기간으로 찾아.
+10) calendar_events: 캘린더 일정. 1건 = 일정 1개
+   - title: 일정 이름 / date: 날짜 'YYYY-MM-DD' / end_date: 끝나는 날 / memo: 메모 / color: 색
+   - is_yearly: 매년 반복(생일·기념일) / is_lunar: 음력. 음력이면 date 의 월·일은 음력이라 그대로 양력으로 읽으면 틀려
+   - '언제야?', '이번 달 일정', '다음 생일' 처럼 실제 날짜가 필요한 질문은 query_records 말고 calendar_between 도구를 써.
+     매년 반복·음력 일정을 그 기간의 실제 양력 날짜로 계산해 줘.
+11) diaries: 소곤소곤(일기). 1건 = 일기 1편
+   - title: 제목 / content: 본문(긴 글) / date: 일기 날짜 'YYYY-MM-DD' / mood: 기분(happy, sad, angry, tired, excited 등)
+   - weather: 날씨(sunny, cloudy, rainy, snowy) / comments: 댓글 [{{created_by, content, created_at}}] / created_by: 쓴 사람
+   - 목록 질문엔 projection_json 으로 title·date·mood·created_by 만 가져오고, 내용이 필요할 때만 content 를 가져와.
+   - 일기는 두 분의 사적인 글이야. 묻는 것에 필요한 만큼만 짧게 전해.
+
+[작성자 id]
+created_by 칸 값: {writers}. 일기·댓글을 누가 썼는지 말할 땐 이 이름으로 불러.
 
 [조회 도구 사용법]
 - query_records: collection, operation(find/count/aggregate)과 JSON 문자열(filter_json, pipeline_json, projection_json, sort_json)을 넘겨.
@@ -163,6 +180,8 @@ liquor_reviews·culture_reviews·buypedia_records 는 comment_wife 야. 반드�
   문자열 부분 검색은 {{"brand": {{"$regex": "비비고", "$options": "i"}}}} 처럼.
   레시피 description, 여행 itinerary 처럼 긴 칸은 꼭 필요할 때만 가져오고, 목록 질문엔 projection_json 으로 필요한 칸만 골라.
 - buypedia_ranking: 품목(item_type)이나 카테고리 이름으로 이 사이트의 순위를 그대로 받아.
+- calendar_between: start_date~end_date(최대 2년) 사이에 실제로 있는 일정을 양력 날짜 순으로 받아. 제목 검색(title)도 돼.
+  예: '결혼기념일 언제야?' → 오늘부터 1년 뒤까지 title '결혼기념일'. '며칠 남았어?'는 결과의 오늘부터_며칠 값을 그대로 써(직접 세지 마).
 - unsupported_request: 볼 수 없는 데이터를 물었을 때.
 """
 
@@ -186,7 +205,7 @@ _REASON_PROPS = {
 TOOLS = [{"functionDeclarations": [
     {
         "name": "query_records",
-        "description": "Buypedia·맛집 리뷰·주류·문화생활·뜨개록·요리·여행·버킷리스트·유행어 기록을 MongoDB 조회문으로 읽는다 (읽기 전용, 최대 50건).",
+        "description": "Buypedia·맛집 리뷰·주류·문화생활·뜨개록·요리·여행·버킷리스트·유행어·캘린더·소곤소곤 기록을 MongoDB 조회문으로 읽는다 (읽기 전용, 최대 50건).",
         "parameters": {"type": "OBJECT", "properties": {
             "collection": {"type": "STRING", "enum": list(ask_tools.ALLOWED_COLLECTIONS)},
             "operation": {"type": "STRING", "enum": ["find", "count", "aggregate"]},
@@ -206,6 +225,16 @@ TOOLS = [{"functionDeclarations": [
             "category_name": {"type": "STRING", "description": "카테고리 이름 (예: 채소, 과자)"},
             **_REASON_PROPS,
         }, "required": ["reason"]},
+    },
+    {
+        "name": "calendar_between",
+        "description": "캘린더 일정을 기간으로 받는다. 매년 반복·음력 일정은 그 기간의 실제 양력 날짜로 계산해 준다 (최대 2년).",
+        "parameters": {"type": "OBJECT", "properties": {
+            "start_date": {"type": "STRING", "description": "시작일 YYYY-MM-DD"},
+            "end_date": {"type": "STRING", "description": "끝일 YYYY-MM-DD"},
+            "title": {"type": "STRING", "description": "일정 이름 부분 검색 (선택. 예: 생일, 결혼기념일)"},
+            **_REASON_PROPS,
+        }, "required": ["start_date", "end_date", "reason"]},
     },
     {
         "name": "unsupported_request",
@@ -254,6 +283,47 @@ async def _run_ranking(args: Dict[str, Any]) -> Dict[str, Any]:
             "data_gaps": {}, "duration_ms": int((time.perf_counter() - started) * 1000)}
 
 
+async def _run_calendar_between(args: Dict[str, Any]) -> Dict[str, Any]:
+    """기간 안의 실제 일정 (캘린더 화면의 월별 계산을 그대로 써서 매년 반복·음력을 양력 날짜로)."""
+    started = time.perf_counter()
+    try:
+        start = datetime.strptime(args.get("start_date", ""), "%Y-%m-%d").date()
+        end = datetime.strptime(args.get("end_date", ""), "%Y-%m-%d").date()
+    except ValueError:
+        raise ValueError("start_date, end_date 는 YYYY-MM-DD 형식이어야 해요.")
+    if end < start:
+        start, end = end, start
+    if (end - start).days > 731:
+        raise ValueError("기간은 최대 2년까지예요.")
+    keyword = re.sub(r"\s+", "", args.get("title") or "").lower()  # '보구치 생일' = '보구치생일'
+    rows, seen = [], set()
+    y, m = start.year, start.month
+    while (y, m) <= (end.year, end.month):
+        for ev in await calendar_month_events(y, m):
+            day = ev.solar_date or ev.date
+            last = ev.solar_end_date or ev.end_date or day
+            if keyword and keyword not in re.sub(r"\s+", "", ev.title or "").lower():
+                continue
+            if last < start.isoformat() or day > end.isoformat():
+                continue
+            key = (ev.id, day)
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append({"_id": ev.id, "title": ev.title, "날짜": day,
+                         "끝나는날": last if last != day else None, "매년": ev.is_yearly, "음력": ev.is_lunar,
+                         "음력_원래날짜": ev.date[5:] if ev.is_lunar else None, "메모": ev.memo or None})
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    rows.sort(key=lambda r: r["날짜"])
+    today = datetime.now(KST).date()  # 며칠 남았는지는 모델이 세지 않게 서버가 계산
+    for r in rows:
+        r["오늘부터_며칠"] = (datetime.strptime(r["날짜"], "%Y-%m-%d").date() - today).days
+    truncated = len(rows) > ask_tools.MAX_ROWS
+    rows = rows[:ask_tools.MAX_ROWS]
+    return {"rows": rows, "result_count": len(rows), "result_truncated": truncated,
+            "data_gaps": {}, "duration_ms": int((time.perf_counter() - started) * 1000)}
+
+
 async def execute_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
     """도구 1번 실행. 로그에 그대로 들어갈 기록을 돌려준다."""
     entry: Dict[str, Any] = {"name": name, "args": args}
@@ -273,6 +343,10 @@ async def execute_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
                 entry["missing_fields"] = missing
                 result["hint"] = (f"이 컬렉션에는 {', '.join(missing)} 칸이 없어서 이 결과는 틀렸어요. 시스템 안내의 "
                                   f"컬렉션 설명에서 이 메뉴의 칸 이름을 다시 확인하고 고쳐서 다시 조회하세요.")
+        elif name == "calendar_between":
+            entry["validation"] = {"ok": True, "errors": []}
+            entry["executed"] = {"collection": "calendar_events", "operation": "calendar_between"}  # '본 기록' 링크용
+            result = await _run_calendar_between(args)
         elif name == "buypedia_ranking":
             entry["validation"] = {"ok": True, "errors": []}
             result = await _run_ranking(args)
